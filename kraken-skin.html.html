@@ -57,8 +57,8 @@
       background: linear-gradient(
         90deg,
         transparent 0%,
-        rgba(52, 211, 153, 0.35) 25%,
-        rgba(56, 189, 248, 0.35) 75%,
+        rgba(255, 215, 0, 0.35) 25%,
+        rgba(255, 215, 0, 0.35) 75%,
         transparent 100%
       );
     }
@@ -170,7 +170,7 @@
       id="cpu-load-arc"
       class="load-arc-fill cpu-arc-fill"
       d="M 8 160 A 152 152 0 0 1 312 160"
-      stroke="#34d399"
+      stroke="#ffd700"
       stroke-width="7"
       stroke-linecap="round"
       fill="none"
@@ -183,7 +183,7 @@
       id="gpu-load-arc"
       class="load-arc-fill gpu-arc-fill"
       d="M 8 160 A 152 152 0 0 0 312 160"
-      stroke="#38bdf8"
+      stroke="#ffd700"
       stroke-width="7"
       stroke-linecap="round"
       fill="none"
@@ -221,8 +221,8 @@
   </section>
 
   <script>
-    const CPU_BASE_RGB = { r: 52, g: 211, b: 153 };  // #34d399 Mint
-    const GPU_BASE_RGB = { r: 56, g: 189, b: 248 };  // #38bdf8 Glacier Blue
+    const CPU_BASE_RGB = { r: 255, g: 215, b: 0 };  // #ffd700 Gold
+    const GPU_BASE_RGB = { r: 255, g: 215, b: 0 };  // #ffd700 Gold
     const ARC_RADIUS = 152;
     const HALF_CIRCUMFERENCE = Math.PI * ARC_RADIUS;
 
