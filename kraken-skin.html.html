@@ -4,6 +4,12 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=320, initial-scale=1.0" />
   <title>NZXT Kraken Z — Top/Bottom Hardware Monitor</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@700&display=swap"
+    rel="stylesheet"
+  />
   <style>
     *, *::before, *::after {
       box-sizing: border-box;
@@ -64,10 +70,11 @@
     }
 
     .hw-name {
-      font-size: 22px;
-      font-weight: 800;
+      font-family: 'Chakra Petch', 'Bahnschrift', 'Segoe UI', sans-serif;
+      font-size: 20px;
+      font-weight: 700;
       line-height: 1.05;
-      letter-spacing: -0.2px;
+      letter-spacing: 0.6px;
       text-transform: uppercase;
       white-space: nowrap;
       overflow: hidden;
@@ -233,36 +240,40 @@
     let demoStartTime = null;
     let lastPreviewFrameTime = 0;
 
-    function toFiniteMetricNumber(raw) {
-      if (typeof raw === 'number') {
-        return Number.isFinite(raw) ? raw : undefined;
-      }
+    function findMetricRecursive(raw, matcher, depth = 0) {
+      if (raw == null || depth > 4) return undefined;
+      if (typeof raw === 'number') return Number.isFinite(raw) ? raw : undefined;
       if (typeof raw === 'string') {
-        const trimmed = raw.trim().replace('%', '');
-        if (!trimmed) return undefined;
-        const parsed = Number(trimmed);
+        const cleaned = raw.trim().replace(/[^\d.-]/g, '');
+        if (!cleaned) return undefined;
+        const parsed = Number(cleaned);
         return Number.isFinite(parsed) ? parsed : undefined;
       }
-      if (raw && typeof raw === 'object') {
-        for (const key of ['value', 'load', 'utilization', 'usage', 'percentage', 'percent', 'current', 'temperature', 'temp', 'frequency', 'clock']) {
-          if (key in raw) {
-            const nested = toFiniteMetricNumber(raw[key]);
-            if (nested !== undefined) return nested;
+      if (Array.isArray(raw)) {
+        for (const item of raw) {
+          const found = findMetricRecursive(item, matcher, depth + 1);
+          if (found !== undefined) return found;
+        }
+        return undefined;
+      }
+      if (typeof raw === 'object') {
+        for (const [k, v] of Object.entries(raw)) {
+          if (matcher.test(k)) {
+            const num = findMetricRecursive(v, matcher, depth + 1);
+            if (num !== undefined) return num;
           }
+        }
+        for (const v of Object.values(raw)) {
+          const num = findMetricRecursive(v, matcher, depth + 1);
+          if (num !== undefined) return num;
         }
       }
       return undefined;
     }
 
-    function pickMetric(hw, keys, fallback) {
-      if (!hw || typeof hw !== 'object') return fallback;
-      for (const key of keys) {
-        if (key in hw) {
-          const num = toFiniteMetricNumber(hw[key]);
-          if (num !== undefined) return String(Math.round(num));
-        }
-      }
-      return fallback;
+    function pickMetricByPattern(hw, pattern, fallback) {
+      const num = findMetricRecursive(hw, pattern);
+      return num !== undefined ? String(Math.round(num)) : fallback;
     }
 
     function normalizeLoadPercent(val) {
@@ -273,24 +284,8 @@
     }
 
     function extractLoadPercent(hw) {
-      if (!hw || typeof hw !== 'object') return undefined;
-      const candidates = [
-        hw.load,
-        hw.utilization,
-        hw.usage,
-        hw.totalLoad,
-        hw.loadPercent,
-        hw.loadPercentage,
-        hw.gpuLoad,
-        hw.cpuLoad
-      ];
-      for (const candidate of candidates) {
-        const num = toFiniteMetricNumber(candidate);
-        if (num !== undefined) {
-          return normalizeLoadPercent(num);
-        }
-      }
-      return undefined;
+      const num = findMetricRecursive(hw, /load|util|usage|percent/i);
+      return num !== undefined ? normalizeLoadPercent(num) : undefined;
     }
 
     function cleanHardwareName(name, fallback) {
@@ -372,8 +367,10 @@
               const cpu = cpus[0];
               const cpuLoad = extractLoadPercent(cpu);
               document.getElementById('cpu-name').textContent = cleanHardwareName(cpu.name, 'CPU');
-              document.getElementById('cpu-temp').textContent = pickMetric(cpu, ['temperature', 'temp'], '--');
-              document.getElementById('cpu-clock').textContent = pickMetric(cpu, ['frequency', 'clock', 'coreClock'], '----');
+              const cpuTemp = pickMetricByPattern(cpu, /temp/i, null);
+              const cpuClock = pickMetricByPattern(cpu, /clock|freq|mhz/i, null);
+              if (cpuTemp !== null) document.getElementById('cpu-temp').textContent = cpuTemp;
+              if (cpuClock !== null) document.getElementById('cpu-clock').textContent = cpuClock;
               updateLoadArc('cpu-load-arc', cpuLoad, CPU_COLOR);
             }
 
@@ -383,8 +380,10 @@
                 gpus[0];
               const gpuLoad = extractLoadPercent(discreteGpu);
               document.getElementById('gpu-name').textContent = GPU_DISPLAY_NAME;
-              document.getElementById('gpu-temp').textContent = pickMetric(discreteGpu, ['temperature', 'temp'], '--');
-              document.getElementById('gpu-clock').textContent = pickMetric(discreteGpu, ['frequency', 'clock', 'coreClock', 'graphicsClock'], '----');
+              const gpuTemp = pickMetricByPattern(discreteGpu, /temp/i, null);
+              const gpuClock = pickMetricByPattern(discreteGpu, /clock|freq|mhz/i, null);
+              if (gpuTemp !== null) document.getElementById('gpu-temp').textContent = gpuTemp;
+              if (gpuClock !== null) document.getElementById('gpu-clock').textContent = gpuClock;
               updateLoadArc('gpu-load-arc', gpuLoad, GPU_COLOR);
             }
           } catch (err) {
