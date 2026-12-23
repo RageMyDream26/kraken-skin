@@ -48,11 +48,11 @@
     }
 
     .half-top {
-      padding: 20px 10px 2px 10px;
+      padding: 38px 10px 0px 10px;
     }
 
     .half-bottom {
-      padding: 2px 10px 20px 10px;
+      padding: 0px 10px 38px 10px;
     }
 
     .h-divider {
@@ -291,109 +291,3 @@
     }
 
     function cleanHardwareName(name, fallback) {
-      if (typeof name !== 'string') return fallback;
-      const cleaned = name
-        .replace(/\(R\)|\(TM\)|Processor|Graphics/gi, '')
-        .replace(/\s+/g, ' ')
-        .trim();
-      return cleaned || fallback;
-    }
-
-    function updateLoadArc(arcId, loadValue, colorHex) {
-      const arcEl = document.getElementById(arcId);
-      if (!arcEl) return;
-      if (loadValue === undefined || loadValue === null || Number.isNaN(Number(loadValue))) {
-        return;
-      }
-      const pct = Math.max(0, Math.min(100, Number(loadValue)));
-      const dashOffset = String(HALF_CIRCUMFERENCE * (1 - pct / 100));
-      arcEl.setAttribute('stroke-dasharray', String(HALF_CIRCUMFERENCE));
-      arcEl.setAttribute('stroke-dashoffset', dashOffset);
-      arcEl.setAttribute('stroke', colorHex);
-      arcEl.style.strokeDasharray = String(HALF_CIRCUMFERENCE);
-      arcEl.style.strokeDashoffset = dashOffset;
-      arcEl.style.stroke = colorHex;
-    }
-
-    function animateLoadPreview(timestamp) {
-      if (hasLiveTelemetry) return;
-      if (demoStartTime === null) demoStartTime = timestamp;
-
-      if (timestamp - lastPreviewFrameTime >= 80) {
-        lastPreviewFrameTime = timestamp;
-        const elapsedSec = (timestamp - demoStartTime) / 1000;
-        const cpuPct = ((Math.sin(elapsedSec * 1.15) + 1) / 2) * 100;
-        const gpuPct = ((Math.sin(elapsedSec * 1.15 - Math.PI / 2) + 1) / 2) * 100;
-
-        updateLoadArc('cpu-load-arc', cpuPct, CPU_COLOR);
-        updateLoadArc('gpu-load-arc', gpuPct, GPU_COLOR);
-      }
-
-      requestAnimationFrame(animateLoadPreview);
-    }
-
-    function applyFallbackPreviewTelemetry() {
-      if (hasLiveTelemetry) return;
-      const cpuEl = document.getElementById('cpu-name');
-      const gpuEl = document.getElementById('gpu-name');
-      if (cpuEl && cpuEl.textContent === 'CPU') {
-        cpuEl.textContent = 'Ryzen 9 5900X';
-        document.getElementById('cpu-temp').textContent = '64';
-        document.getElementById('cpu-clock').textContent = '4850';
-      }
-      if (gpuEl) {
-        gpuEl.textContent = GPU_DISPLAY_NAME;
-        document.getElementById('gpu-temp').textContent = '58';
-        document.getElementById('gpu-clock').textContent = '2970';
-      }
-    }
-
-    updateLoadArc('cpu-load-arc', 50, CPU_COLOR);
-    updateLoadArc('gpu-load-arc', 50, GPU_COLOR);
-    setTimeout(applyFallbackPreviewTelemetry, 1500);
-    requestAnimationFrame(animateLoadPreview);
-
-    window.nzxt = {
-      v1: {
-        onMonitoringDataUpdate: (data) => {
-          try {
-            if (!data || typeof data !== 'object') return;
-
-            const cpus = Array.isArray(data.cpus) ? data.cpus : [];
-            const gpus = Array.isArray(data.gpus) ? data.gpus : [];
-            if (cpus.length === 0 && gpus.length === 0) return;
-
-            hasLiveTelemetry = true;
-
-            if (cpus.length > 0) {
-              const cpu = cpus[0];
-              const cpuLoad = extractLoadPercent(cpu);
-              document.getElementById('cpu-name').textContent = cleanHardwareName(cpu.name, 'CPU');
-              const cpuTemp = pickMetricByPattern(cpu, /temp/i, null);
-              const cpuClock = pickMetricByPattern(cpu, /clock|freq|mhz/i, null);
-              if (cpuTemp !== null) document.getElementById('cpu-temp').textContent = cpuTemp;
-              if (cpuClock !== null) document.getElementById('cpu-clock').textContent = cpuClock;
-              updateLoadArc('cpu-load-arc', cpuLoad, CPU_COLOR);
-            }
-
-            if (gpus.length > 0) {
-              const discreteGpu =
-                gpus.find((g) => g && g.name && !/intel.*(uhd|iris)|radeon\(tm\) graphics/i.test(g.name)) ||
-                gpus[0];
-              const gpuLoad = extractLoadPercent(discreteGpu);
-              document.getElementById('gpu-name').textContent = GPU_DISPLAY_NAME;
-              const gpuTemp = pickMetricByPattern(discreteGpu, /temp/i, null);
-              const gpuClock = pickMetricByPattern(discreteGpu, /clock|freq|mhz/i, null);
-              if (gpuTemp !== null) document.getElementById('gpu-temp').textContent = gpuTemp;
-              if (gpuClock !== null) document.getElementById('gpu-clock').textContent = gpuClock;
-              updateLoadArc('gpu-load-arc', gpuLoad, GPU_COLOR);
-            }
-          } catch (err) {
-            console.error('Error updating NZXT Kraken monitoring data:', err);
-          }
-        }
-      }
-    };
-  </script>
-</body>
-</html>
