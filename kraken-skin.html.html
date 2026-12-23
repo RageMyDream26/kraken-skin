@@ -299,21 +299,8 @@
       return cleaned || fallback;
     }
 
-    function rgbToHex({ r, g, b }) {
-      const toHex = (n) => Math.max(0, Math.min(255, Math.round(n))).toString(16).padStart(2, '0');
-      return `#${toHex(r)}${toHex(g)}${toHex(b)}`;
-    }
-
-    // Interpolates between base RGB color and Indigo (#6366f1) as load increases (0% -> 100%)
-    function getLoadPeakColor(baseRgb, loadPct) {
-      const clamped = Math.max(0, Math.min(100, Number(loadPct) || 0));
-      const peakRgb = { r: 99, g: 102, b: 241 }; // #6366f1 Indigo
-      const t = clamped / 100;
-      return rgbToHex({
-        r: baseRgb.r + (peakRgb.r - baseRgb.r) * t,
-        g: baseRgb.g + (peakRgb.g - baseRgb.g) * t,
-        b: baseRgb.b + (peakRgb.b - baseRgb.b) * t
-      });
+    function getLoadPeakColor() {
+      return '#ffd700';
     }
 
     function updateLoadArc(arcId, loadValue, baseRgb) {
