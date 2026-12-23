@@ -57,8 +57,8 @@
       background: linear-gradient(
         90deg,
         transparent 0%,
-        rgba(255, 215, 0, 0.35) 25%,
-        rgba(255, 215, 0, 0.35) 75%,
+        rgba(251, 191, 36, 0.35) 25%,
+        rgba(56, 189, 248, 0.35) 75%,
         transparent 100%
       );
     }
@@ -77,11 +77,11 @@
     }
 
     .cpu-accent {
-      color: #ffd700;
+      color: #fbbf24;
     }
 
     .gpu-accent {
-      color: #ffd700;
+      color: #38bdf8;
     }
 
     .stat-group {
@@ -155,11 +155,13 @@
     }
 
     .cpu-arc-fill {
-      stroke: #ffd700;
+      stroke: #fbbf24;
+      filter: drop-shadow(0 0 4px rgba(251, 191, 36, 0.35));
     }
 
     .gpu-arc-fill {
-      stroke: #ffd700;
+      stroke: #38bdf8;
+      filter: drop-shadow(0 0 4px rgba(56, 189, 248, 0.35));
     }
   </style>
 </head>
@@ -170,7 +172,7 @@
       id="cpu-load-arc"
       class="load-arc-fill cpu-arc-fill"
       d="M 8 160 A 152 152 0 0 1 312 160"
-      stroke="#ffd700"
+      stroke="#fbbf24"
       stroke-width="7"
       stroke-linecap="round"
       fill="none"
@@ -183,7 +185,7 @@
       id="gpu-load-arc"
       class="load-arc-fill gpu-arc-fill"
       d="M 8 160 A 152 152 0 0 0 312 160"
-      stroke="#ffd700"
+      stroke="#38bdf8"
       stroke-width="7"
       stroke-linecap="round"
       fill="none"
@@ -221,8 +223,8 @@
   </section>
 
   <script>
-    const CPU_BASE_RGB = { r: 255, g: 215, b: 0 };  // #ffd700 Gold
-    const GPU_BASE_RGB = { r: 255, g: 215, b: 0 };  // #ffd700 Gold
+    const CPU_BASE_HEX = '#fbbf24';  // Champagne Gold
+    const GPU_BASE_HEX = '#38bdf8';  // Glacier Blue
     const ARC_RADIUS = 152;
     const HALF_CIRCUMFERENCE = Math.PI * ARC_RADIUS;
 
@@ -299,11 +301,7 @@
       return cleaned || fallback;
     }
 
-    function getLoadPeakColor() {
-      return '#ffd700';
-    }
-
-    function updateLoadArc(arcId, loadValue, baseRgb) {
+    function updateLoadArc(arcId, loadValue, baseHex) {
       const arcEl = document.getElementById(arcId);
       if (!arcEl) return;
       if (loadValue === undefined || loadValue === null || Number.isNaN(Number(loadValue))) {
@@ -311,13 +309,12 @@
       }
       const pct = Math.max(0, Math.min(100, Number(loadValue)));
       const dashOffset = String(HALF_CIRCUMFERENCE * (1 - pct / 100));
-      const nextColor = getLoadPeakColor(baseRgb, pct);
       arcEl.setAttribute('stroke-dasharray', String(HALF_CIRCUMFERENCE));
       arcEl.setAttribute('stroke-dashoffset', dashOffset);
-      arcEl.setAttribute('stroke', nextColor);
+      arcEl.setAttribute('stroke', baseHex);
       arcEl.style.strokeDasharray = String(HALF_CIRCUMFERENCE);
       arcEl.style.strokeDashoffset = dashOffset;
-      arcEl.style.stroke = nextColor;
+      arcEl.style.stroke = baseHex;
     }
 
     function animateLoadPreview(timestamp) {
@@ -330,8 +327,8 @@
         const cpuPct = ((Math.sin(elapsedSec * 1.15) + 1) / 2) * 100;
         const gpuPct = ((Math.sin(elapsedSec * 1.15 - Math.PI / 2) + 1) / 2) * 100;
 
-        updateLoadArc('cpu-load-arc', cpuPct, CPU_BASE_RGB);
-        updateLoadArc('gpu-load-arc', gpuPct, GPU_BASE_RGB);
+        updateLoadArc('cpu-load-arc', cpuPct, CPU_BASE_HEX);
+        updateLoadArc('gpu-load-arc', gpuPct, GPU_BASE_HEX);
       }
 
       requestAnimationFrame(animateLoadPreview);
@@ -353,8 +350,8 @@
       }
     }
 
-    updateLoadArc('cpu-load-arc', 50, CPU_BASE_RGB);
-    updateLoadArc('gpu-load-arc', 50, GPU_BASE_RGB);
+    updateLoadArc('cpu-load-arc', 50, CPU_BASE_HEX);
+    updateLoadArc('gpu-load-arc', 50, GPU_BASE_HEX);
     setTimeout(applyFallbackPreviewTelemetry, 1500);
     requestAnimationFrame(animateLoadPreview);
 
@@ -376,7 +373,7 @@
               document.getElementById('cpu-name').textContent = cleanHardwareName(cpu.name, 'CPU');
               document.getElementById('cpu-temp').textContent = pickMetric(cpu, ['temperature', 'temp'], '--');
               document.getElementById('cpu-clock').textContent = pickMetric(cpu, ['frequency', 'clock', 'coreClock'], '----');
-              updateLoadArc('cpu-load-arc', cpuLoad, CPU_BASE_RGB);
+              updateLoadArc('cpu-load-arc', cpuLoad, CPU_BASE_HEX);
             }
 
             if (gpus.length > 0) {
@@ -387,7 +384,7 @@
               document.getElementById('gpu-name').textContent = cleanHardwareName(discreteGpu.name, 'GPU');
               document.getElementById('gpu-temp').textContent = pickMetric(discreteGpu, ['temperature', 'temp'], '--');
               document.getElementById('gpu-clock').textContent = pickMetric(discreteGpu, ['frequency', 'clock', 'coreClock', 'graphicsClock'], '----');
-              updateLoadArc('gpu-load-arc', gpuLoad, GPU_BASE_RGB);
+              updateLoadArc('gpu-load-arc', gpuLoad, GPU_BASE_HEX);
             }
           } catch (err) {
             console.error('Error updating NZXT Kraken monitoring data:', err);
